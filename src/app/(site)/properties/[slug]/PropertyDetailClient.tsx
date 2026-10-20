@@ -10,6 +10,7 @@ import { useVisitTickets } from '@/hooks/useVisitTickets';
 import { useToast } from '@/hooks/use-toast';
 import { DuplicateVisitTicketError } from '@/types/property';
 import { placeNamesMatch } from '@/lib/mapCoordinates';
+import { sanitizeRichHtml } from '@/lib/security';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -973,7 +974,7 @@ export default function PropertyDetailClient({ slug }: PropertyDetailClientProps
               <CardContent>
                 <div
                   className="prose prose-sm max-w-none"
-                  dangerouslySetInnerHTML={{ __html: property.description }}
+                  dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(property.description) }}
                 />
               </CardContent>
             </Card>
