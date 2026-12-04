@@ -73,6 +73,7 @@ export interface Property {
   
   // فیلد جدید برای وضعیت علاقه‌مندی
   is_favorite: boolean;
+  view_count?: number;
   
   images: PropertyImage[];
   created_at: string;

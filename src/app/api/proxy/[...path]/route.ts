@@ -59,6 +59,14 @@ async function proxyRequest(
       headers['X-Forwarded-For'] = clientIp;
       headers['X-Real-IP'] = clientIp;
     }
+    const userAgent = request.headers.get('user-agent');
+    if (userAgent) {
+      headers['User-Agent'] = userAgent;
+    }
+    const visitorId = request.headers.get('x-visitor-id');
+    if (visitorId) {
+      headers['X-Visitor-Id'] = visitorId.slice(0, 36);
+    }
     
     // اگر access token نداریم ولی refresh token داریم، قبل از ارسال درخواست رفرش کنیم
     if (!accessToken && refreshToken) {

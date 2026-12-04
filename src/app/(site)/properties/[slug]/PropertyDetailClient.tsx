@@ -55,8 +55,10 @@ import {
   CheckCircle,
 
   Sparkles,
-  ExternalLinkIcon
+  ExternalLinkIcon,
+  Eye,
 } from 'lucide-react';
+import PropertyViewTracker from '@/components/analytics/PropertyViewTracker';
 import { FavoriteButtonLarge, FavoriteButtonSmall } from '@/components/favorites/FavoriteButton';
 import { API_BASE_URL, GOOOYA_CONTACT_PHONE_DISPLAY, GOOOYA_CONTACT_PHONE_TEL } from '@/lib/constants';
 import Link from 'next/link';
@@ -180,6 +182,7 @@ export default function PropertyDetailClient({ slug }: PropertyDetailClientProps
   const [showAgentPhoneDialog, setShowAgentPhoneDialog] = useState(false);
   const [ModalHandeler, setModalHandeler] = useState(false)
   const [visibliti, setvisibliti] = useState(false)
+  const [trackedViews, setTrackedViews] = useState<number | null>(null)
   const MAX_THUMBNAILS = 6;
   let remainig = (property?.images?.length ?? 0) - MAX_THUMBNAILS;
 
@@ -424,8 +427,11 @@ export default function PropertyDetailClient({ slug }: PropertyDetailClientProps
 
   const agentProfileImage = agentObj?.profile_image || anyProperty.agent_image || null;
 
+  const viewCount = trackedViews ?? (typeof property.view_count === 'number' ? property.view_count : null);
+
   return (
     <div className="container mx-auto px-4 py-8">
+      <PropertyViewTracker slug={slug} onViewCount={setTrackedViews} />
       {/* Back Button */}
       <Link href="/properties">
         <Button variant="ghost" className="mb-6">
@@ -633,6 +639,12 @@ export default function PropertyDetailClient({ slug }: PropertyDetailClientProps
           <Card>
             <CardContent className="p-6">
               <h1 className="text-3xl font-bold mb-4">{property.title}</h1>
+              {viewCount != null && (
+                <p className="mb-4 flex items-center gap-2 text-sm text-muted-foreground">
+                  <Eye className="h-4 w-4" />
+                  <span>{viewCount.toLocaleString('fa-IR')} بازدید یکتا</span>
+                </p>
+              )}
 
               <div className="mb-6 flex items-center gap-2 text-muted-foreground">
                 <MapPin className="h-5 w-5 shrink-0" />
