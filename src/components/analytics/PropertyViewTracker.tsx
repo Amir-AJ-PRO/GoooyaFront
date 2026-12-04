@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useEffect } from 'react';
 import { encodePathSlug } from '@/lib/utils';
@@ -25,7 +25,7 @@ function storeVisitorId(value: unknown) {
 
 async function sendPing(token: string, seconds: number) {
   if (seconds <= 0) return;
-  await fetch('/api/proxy/api/analytics/ping/', {
+  await fetch('/api/analytics/ping/', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ token, tick: seconds }),
@@ -61,7 +61,7 @@ export default function PropertyViewTracker({
     };
 
     const visitorId = readVisitorId();
-    fetch(`/api/proxy/api/analytics/properties/${encodePathSlug(slug)}/view/`, {
+    fetch(`/api/properties/${encodePathSlug(slug)}/view/`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
