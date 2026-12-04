@@ -1,5 +1,6 @@
-import type { Metadata } from 'next';
+﻿import type { Metadata } from 'next';
 import DashboardShell from './DashboardShell';
+import SiteViewTracker from '@/components/analytics/SiteViewTracker';
 import { buildPageMetadata } from '@/lib/seo';
 
 export const metadata: Metadata = buildPageMetadata({
@@ -14,5 +15,10 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <DashboardShell>{children}</DashboardShell>;
+  return (
+    <>
+      <SiteViewTracker />
+      <DashboardShell>{children}</DashboardShell>
+    </>
+  );
 }

@@ -1,7 +1,7 @@
 ﻿'use client';
 
 import { useEffect } from 'react';
-import { encodePathSlug } from '@/lib/utils';
+import { usePathname } from 'next/navigation';
 
 const VISITOR_KEY = 'goooya_vid';
 const PING_LIMIT_SECONDS = 480;
@@ -19,7 +19,7 @@ function storeVisitorId(value: unknown) {
   try {
     window.localStorage.setItem(VISITOR_KEY, value);
   } catch {
-    // Storage can be blocked. The response cookie still identifies the browser.
+    // Storage can be blocked.
   }
 }
 
@@ -33,15 +33,12 @@ async function sendPing(token: string, seconds: number) {
   });
 }
 
-export default function PropertyViewTracker({
-  slug,
-  onViewCount,
-}: {
-  slug: string;
-  onViewCount?: (count: number) => void;
-}) {
+export default function SiteViewTracker() {
+  const pathname = usePathname();
+
   useEffect(() => {
-    if (!slug) return;
+    if (!pathname) return;
+
     let stopped = false;
     let token = '';
     let last = Date.now();
@@ -61,19 +58,21 @@ export default function PropertyViewTracker({
     };
 
     const visitorId = readVisitorId();
-    fetch(`/api/properties/${encodePathSlug(slug)}/view/`, {
+    fetch('/api/analytics/view/', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         ...(visitorId ? { 'X-Visitor-Id': visitorId } : {}),
       },
-      body: '{}',
+      body: JSON.stringify({
+        path: pathname,
+        title: typeof document !== 'undefined' ? document.title : '',
+      }),
     })
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => {
         if (stopped || !data) return;
         storeVisitorId(data.visitor_key);
-        if (typeof data.view_count === 'number') onViewCount?.(data.view_count);
         if (typeof data.ping_token === 'string' && data.ping_token) {
           token = data.ping_token;
           last = Date.now();
@@ -81,7 +80,7 @@ export default function PropertyViewTracker({
         }
       })
       .catch(() => {
-        // A failed visit record must not break the property page.
+        // Tracking must never break page rendering.
       });
 
     const onVisibility = () => {
@@ -96,7 +95,7 @@ export default function PropertyViewTracker({
       if (timer) window.clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [slug, onViewCount]);
+  }, [pathname]);
 
   return null;
 }

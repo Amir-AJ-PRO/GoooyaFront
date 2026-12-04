@@ -1,8 +1,9 @@
-import { Suspense } from 'react';
+﻿import { Suspense } from 'react';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import AiWidget from '@/components/aiwidget/AiWidget';
 import NavigationProgress from '@/components/common/NavigationProgress';
+import SiteViewTracker from '@/components/analytics/SiteViewTracker';
 
 export default function SiteLayout({
   children,
@@ -14,6 +15,7 @@ export default function SiteLayout({
       <Suspense fallback={null}>
         <NavigationProgress />
       </Suspense>
+      <SiteViewTracker />
       <Header />
       <main className="min-w-0 flex-1 overflow-x-clip">
         {children}
