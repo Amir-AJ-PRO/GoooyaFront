@@ -13,6 +13,7 @@ import { Loader2, Calendar, User, MessageCircle, ArrowLeft, Send } from 'lucide-
 import Link from 'next/link';
 import Image from 'next/image';
 import { CreateCommentPayload } from '@/types/blog';
+import { sanitizeRichHtml } from '@/lib/security';
 
 interface BlogPostClientProps {
   slug: string;
@@ -142,7 +143,7 @@ export default function BlogPostClient({ slug }: BlogPostClientProps) {
           {/* محتوای مقاله */}
           <div 
             className="prose prose-lg max-w-none mb-12"
-            dangerouslySetInnerHTML={{ __html: post.body || '' }}
+            dangerouslySetInnerHTML={{ __html: sanitizeRichHtml(post.body || '') }}
           />
 
           <Separator className="my-8" />

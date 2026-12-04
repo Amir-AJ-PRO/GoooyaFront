@@ -29,6 +29,160 @@ export const sanitizeHtml = (input: string): string => {
 };
 
 /**
+ * سریال‌سازی JSON-LD برای قرار گرفتن داخل تگ script.
+ *
+ * JSON.stringify کاراکتر `<` را دست‌نخورده می‌گذارد. اگر مقدار کاربر شامل
+ * `</script>` باشد، پارسر HTML تگ را می‌بندد و بقیهٔ خروجی به‌صورت HTML اجرا می‌شود.
+ * جایگزینی با یونیکد اسکیپ، JSON را معتبر نگه می‌دارد و شکست تگ را غیرممکن می‌کند.
+ *
+ * @param data - آبجکت اسکیما
+ * @returns رشتهٔ امن برای dangerouslySetInnerHTML
+ */
+export const serializeJsonLd = (data: unknown): string => {
+  return JSON.stringify(data)
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+};
+
+const RICH_HTML_TAGS = new Set([
+  'p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'ul', 'ol', 'li',
+  'a', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'img',
+  'figure', 'figcaption', 'table', 'thead', 'tbody', 'tr', 'th', 'td',
+  'span', 'div', 'hr', 'pre', 'code', 'sub', 'sup',
+]);
+
+function escapeAttr(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function isSafeUrl(value: string, allowDataImage = false): boolean {
+  const trimmed = value.trim().replace(/[\u0000-\u001F\s]+/g, '');
+  if (!trimmed || trimmed.startsWith('//') || trimmed.toLowerCase().startsWith('javascript:')) {
+    return false;
+  }
+  if (trimmed.startsWith('#') || trimmed.startsWith('/')) return true;
+  if (allowDataImage && /^data:image\/(png|jpe?g|gif|webp);base64,[a-z0-9+/=]+$/i.test(trimmed)) {
+    return true;
+  }
+  try {
+    const url = new URL(trimmed);
+    return url.protocol === 'https:' || url.protocol === 'http:' || url.protocol === 'mailto:' || url.protocol === 'tel:';
+  } catch {
+    return false;
+  }
+}
+
+function sanitizeRichAttrs(tag: string, rawAttrs: string): string {
+  const allowed = new Set<string>(['class']);
+  if (tag === 'a') {
+    allowed.add('href');
+    allowed.add('target');
+  }
+  if (tag === 'img') {
+    allowed.add('src');
+    allowed.add('alt');
+    allowed.add('width');
+    allowed.add('height');
+  }
+  if (tag === 'td' || tag === 'th') {
+    allowed.add('colspan');
+    allowed.add('rowspan');
+  }
+  allowed.add('style');
+
+  const parts: string[] = [];
+  const attrRe = /([^\s=\/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+  let match: RegExpExecArray | null;
+  while ((match = attrRe.exec(rawAttrs)) !== null) {
+    const attr = match[1].toLowerCase();
+    if (attr.startsWith('on') || !allowed.has(attr)) continue;
+    const value = match[2] ?? match[3] ?? match[4] ?? '';
+
+    if (attr === 'href' || attr === 'src') {
+      if (!isSafeUrl(value, tag === 'img' && attr === 'src')) continue;
+      parts.push(`${attr}="${escapeAttr(value.trim())}"`);
+      continue;
+    }
+    if (attr === 'target') {
+      if (value === '_blank') parts.push('target="_blank" rel="noopener noreferrer"');
+      continue;
+    }
+    if (attr === 'class' && /^[a-zA-Z0-9_\-:\s]+$/.test(value)) {
+      parts.push(`class="${escapeAttr(value)}"`);
+      continue;
+    }
+    if (attr === 'style') {
+      const align = value.trim().match(/^text-align:\s*(left|right|center|justify)\s*;?$/i);
+      if (align) parts.push(`style="text-align:${align[1].toLowerCase()}"`);
+      continue;
+    }
+    if ((attr === 'colspan' || attr === 'rowspan' || attr === 'width' || attr === 'height') && /^\d{1,4}$/.test(value)) {
+      parts.push(`${attr}="${value}"`);
+      continue;
+    }
+    if (attr === 'alt') {
+      parts.push(`alt="${escapeAttr(value)}"`);
+    }
+  }
+
+  return parts.length ? ` ${parts.join(' ')}` : '';
+}
+
+/**
+ * HTML غنی (توضیح ملک، مقاله، شهر و منطقه) را برای رندر امن می‌کند.
+ * تگ‌های اسکریپت، هندلر رویداد و آدرس‌های javascript حذف می‌شوند و فقط قالب‌بندی مجاز می‌ماند.
+ *
+ * @param input - HTML ورودی
+ * @returns HTML پاک‌سازی‌شده
+ */
+export const sanitizeRichHtml = (input: string): string => {
+  const withoutComments = input.replace(/<!--[\s\S]*?-->/g, '');
+  return withoutComments.replace(
+    /<\/?([a-zA-Z][\w:-]*)(\s[^<>]*)?\/?>/g,
+    (full, rawName: string, rawAttrs?: string) => {
+      const name = rawName.toLowerCase();
+      if (!RICH_HTML_TAGS.has(name)) return '';
+      if (full.startsWith('</')) return `</${name}>`;
+      if (name === 'br' || name === 'hr') return `<${name}>`;
+      return `<${name}${sanitizeRichAttrs(name, rawAttrs || '')}>`;
+    }
+  );
+};
+
+/**
+ * فقط یک iframe با src از نوع https را نگه می‌دارد.
+ * اسکریپت چسبیده به iframe یا ویژگی‌هایی مثل onload و srcdoc حذف می‌شوند.
+ *
+ * @param html - HTML خام نقشه
+ * @returns تگ iframe امن، یا null اگر قابل اعتماد نباشد
+ */
+export const sanitizeMapIframe = (html?: string | null): string | null => {
+  const trimmed = html?.trim() ?? '';
+  if (!trimmed) return null;
+
+  const match = trimmed.match(/^<iframe\b([^>]*)>\s*<\/iframe>$/i);
+  if (!match) return null;
+
+  const srcMatch = match[1].match(/\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+  const src = (srcMatch?.[1] || srcMatch?.[2] || '').trim();
+  if (!isSafeUrl(src) || !src.toLowerCase().startsWith('https:')) return null;
+
+  try {
+    const safeSrc = new URL(src).toString();
+    return `<iframe src="${escapeAttr(safeSrc)}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>`;
+  } catch {
+    return null;
+  }
+};
+
+/**
  * Escape کردن کاراکترهای خاص برای استفاده در RegExp
  */
 export const escapeRegExp = (string: string): string => {
@@ -370,6 +524,9 @@ export const secureConsole = (): void => {
  */
 export default {
   sanitizeHtml,
+  serializeJsonLd,
+  sanitizeRichHtml,
+  sanitizeMapIframe,
   escapeRegExp,
   isValidUrl,
   isValidIranianPhone,

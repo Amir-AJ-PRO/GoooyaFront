@@ -8,6 +8,7 @@ import type { PropertyListItem } from '@/types/property';
 import { Button } from '@/components/ui/button';
 import PropertyCard from '@/components/cards/PropertyCard';
 import { CkHtmlContent } from '@/components/content/CkHtmlContent';
+import { sanitizeMapIframe } from '@/lib/security';
 import {
   Building2,
   MapPin,
@@ -66,8 +67,7 @@ export default function LocationDetailClient({
 
   const properties = (data?.results || []) as PropertyListItem[];
 
-  const iframeHtml = location.iframe?.trim() || '';
-  const canRenderIframe = iframeHtml.startsWith('<iframe');
+  const iframeHtml = sanitizeMapIframe(location.iframe);
 
   return (
     <div className="container mx-auto px-4 py-10">
@@ -162,7 +162,7 @@ export default function LocationDetailClient({
             </p>
           )}
 
-          {canRenderIframe ? (
+          {iframeHtml ? (
             <div>
               <div className="mb-3 flex items-center gap-2 text-sm font-medium text-[#373A50]">
                 <MapPinned className="h-4 w-4 text-[#2A86FE]" />

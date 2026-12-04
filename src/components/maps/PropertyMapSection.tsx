@@ -14,6 +14,7 @@ import {
   placeNamesMatch,
   type MapAreaPrecision,
 } from '@/lib/mapCoordinates';
+import { sanitizeMapIframe } from '@/lib/security';
 
 const PropertyLeafletMap = dynamic(() => import('./PropertyLeafletMap'), {
   ssr: false,
@@ -77,11 +78,6 @@ function MapSkeleton() {
   );
 }
 
-function sanitizeIframe(html?: string | null): string | null {
-  const trimmed = html?.trim() || '';
-  return trimmed.startsWith('<iframe') ? trimmed : null;
-}
-
 export default function PropertyMapSection({
   locationIframe,
   locationId,
@@ -90,7 +86,7 @@ export default function PropertyMapSection({
   title,
   address,
 }: PropertyMapSectionProps) {
-  const iframeFromProperty = sanitizeIframe(locationIframe);
+  const iframeFromProperty = sanitizeMapIframe(locationIframe);
   const cityCoords = findCityCoordinates(cityName);
   const placeLabel =
     address?.trim() || [cityName, locationName].filter(Boolean).join('، ');
@@ -116,7 +112,7 @@ export default function PropertyMapSection({
     }
   );
 
-  const iframeHtml = iframeFromProperty || sanitizeIframe(locationDetail?.iframe);
+  const iframeHtml = iframeFromProperty || sanitizeMapIframe(locationDetail?.iframe);
 
   const geocodeQuery = placeLabel ? `${placeLabel} ایران` : null;
   const { data: geocoded, isLoading: loadingGeocode } = useGeocode(geocodeQuery, {

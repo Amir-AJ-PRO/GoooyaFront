@@ -7,21 +7,14 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # -------- deps: install dependencies --------
 FROM base AS deps
 
-# mirror config for Liara (IR)
-RUN npm config set registry https://npm-mirror.liara.ir \
- && npm config set strict-ssl false \
+RUN npm config set registry https://registry.npmmirror.com \
  && npm config set fetch-retries 5 \
  && npm config set fetch-retry-mintimeout 20000 \
  && npm config set fetch-retry-maxtimeout 120000
 
 COPY package.json package-lock.json ./
 
-# npm ci از فیلد resolved در lockfile می‌خواند؛ URLهای قدیمی (runflare/npmjs) را به لیارا عوض کن
-RUN sed -i \
-      -e 's|https://mirror-npm.runflare.com|https://npm-mirror.liara.ir|g' \
-      -e 's|https://registry.npmjs.org|https://npm-mirror.liara.ir|g' \
-      package-lock.json \
- && npm ci --include=dev --no-fund --no-audit
+RUN npm ci --include=dev --no-fund --no-audit
 
 # -------- builder: build Next.js --------
 FROM base AS builder
